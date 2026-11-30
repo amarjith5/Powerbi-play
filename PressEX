@@ -1,0 +1,81 @@
+CY25 Monthly sales
+
+   column Names: 
+
+    i)Date Jan's formula  -  =日付!E28 
+                             
+    ii)Sales #(Total) -  =SUMPRODUCT((MONTH($B$25:$B$389)=MONTH($B7))*(YEAR($B$25:$B$389)=YEAR($B7))*I$25:I$)
+
+    iii)Sales (Thou.yen) Actual - =IF(B7>=日付!$K$16,SUMPRODUCT((MONTH($B$25:$B$389)=MONTH($B7))*(YEAR($B$25:$B$389)=YEAR($B7))*J$25:J$389),SUMIF(経理実績!$D$6:$D$17,■Express!B7,経理実績!$K$6:$K$17))
+
+    iv)Sales (Thou.yen) Budget - =IF(B7>=日付!$K$16,SUMPRODUCT((MONTH($B$25:$B$389)=MONTH($B7))*(YEAR($B$25:$B$389)=YEAR($B7))*K$25:K$389),SUMIF(Sales予算!$K$466:$K$477,B7,Sales予算!$X$466:$X$477))
+
+    v)B/-W - =J7-K7
+
+    vi)Act/Budget - =IF(J7>0,J7/(J7-L7),"-")
+
+    vii)Sales (Thou.yen) LY - =IF(EDATE(B7,-12)>=日付!$K$14,SUMPRODUCT((MONTH(●Booklet!$I$8:$I$828)=MONTH($B7))*(YEAR(●Booklet!$I$8:$I$828)=YEAR(EDATE($B7,-12)))*(●Booklet!$B$8:$B$828=1)*●Booklet!$K$8:$K$828)/1000,SUMIF(経理実績!$D$24:$D$35,EDATE(B7,-12),経理実績!$K$24:$K$35))
+
+    viii)B/-W - =J7-N7
+
+    ix)Act/LY - =IF(J7>0,J7/(J7-O7),"-")
+
+Monthly PerCap
+
+    column Names:
+
+    i)Actual - =IF($J7=0,0,$J7/IF($B7>日付!$E$20,SUMPRODUCT((MONTH(●Att!$L$8:$L$828)=MONTH($B7))*(YEAR(●Att!$L$8:$L$828)=YEAR($B7))*(●Att!$B$8:$B$828=2)*●Att!$AO$8:$AO$828),SUMPRODUCT((MONTH(●Att!$L$8:$L$828)=MONTH($B7))*(YEAR(●Att!$L$8:$L$828)=YEAR($B7))*●Att!$AO$8:$AO$828))*1000)
+
+    ii)Budget - =IF($K7=0,0,$K7/IF($B7>日付!$E$20-1,SUMPRODUCT((MONTH(Att予算!$K$8:$K$462)=MONTH($B7))*(YEAR(Att予算!$K$8:$K$462)=YEAR($B7))*(Att予算!$B$8:$B$462=2)*Att予算!$AD$8:$AD$462),SUMPRODUCT((MONTH(Att予算!$K$8:$K$462)=MONTH($B7))*(YEAR(Att予算!$K$8:$K$462)=YEAR($B7))*Att予算!$AD$8:$AD$462))*1000)
+
+    iii)B/-W - =IF(Z7=0,"-",Z7-AA7)
+    
+    iv)Act/Budget - =IF(Z7=0,"-",IF(ISERROR(Z7/AA7),0,(Z7/AA7)))
+
+    v)LY - =IF($N7=0,0,$N7/IF($B7>日付!$E$20-1,SUMPRODUCT((MONTH(●Att!$L$8:$L$828)=MONTH($B7))*(YEAR(●Att!$L$8:$L$828)=YEAR(EDATE($B7,-12)))*(●Att!$B$8:$B$828=1)*●Att!$AO$8:$AO$828),SUMPRODUCT((MONTH(●Att!$L$8:$L$828)=MONTH($B7))*(YEAR(●Att!$L$8:$L$828)=YEAR(EDATE($B7,-12)))*●Att!$AO$8:$AO$828))*1000)
+
+    vi)B/-W - =IF(Z7=0,"-",Z7-AD7)
+
+    vii)Act/LY - =IF(Z7=0,"-",Z7/AD7)
+
+Daily Sales
+
+    Column Names:
+   
+    i)Date - =LOOKUP(B240,フラグ!$C$9:$C$1925,フラグ!$B$9:$B$1925)
+      Date - =B236+1
+
+    ii)Sales #(Total) - =SUM(D237:H237)
+
+    iii)Sales (Thou.yen) Actual - =VLOOKUP($B237,●Booklet!$I$8:$BI$828,●Booklet!K$1,0)/1000
+
+    iv)Sales(Thou.yen)Budget - =IF(J237=0,0,VLOOKUP($B237,Sales予算!$K$8:$BG$462,Sales予算!$X$5,0))
+
+    v)B/-W - =IF(J237=0,"-",J237-K237)
+
+    vi)Act/Budget - =IF(J237=0,"-",IF(ISERROR(J237/K237),0,(J237/K237)))
+
+    vii)Sales (Thou.yen)LY  -  =IF(J237=0,0,SUMIF(●Booklet!$I$8:$I$828,■Express!B237-364,●Booklet!$K$8:$K$828)/1000)
+
+    viii)B/-W - =IF(J237=0,"-",J237-N237)
+
+    ix)Act/LY - =IF(J237=0,"-",J237/N237)
+
+
+Daily PerCap
+ 
+    Column Names:
+   
+    i)Actual - =IFERROR($J237/VLOOKUP($B237,●Att!$L:$AO,●Att!$AO$1,0)*1000,)
+
+    ii)Budget - =IFERROR($K237/VLOOKUP($B237,Att予算!$K:$AF,Att予算!$AD$1,0)*1000,)
+
+    iii)B/-W - =IF(Z237=0,"-",Z237-AA237)
+
+    iv)Act/Budget - =IF(Z237=0,"-",IF(ISERROR(Z237/AA237),0,(Z237/AA237)))
+
+    v)LY - =IFERROR($N237/VLOOKUP($B237-364,●Att!$L:$AO,●Att!$AO$1,0)*1000,)
+
+    vi)B/-W - =IF(Z237=0,"-",Z237-AD237)
+
+    vii)Act/LY - =IF(Z237=0,"-",Z237/AD237)      
