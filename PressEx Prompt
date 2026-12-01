@@ -1,0 +1,269 @@
+Prompt 1 — Discovery & Architecture Plan
+
+Act as a Senior Power BI Architect following `.github/copilot-instructions.md`.
+
+Inspect the existing `.pbip`, TMDL semantic model, Power Query (M) partitions, and PBIR report files in this workspace.
+
+Do NOT modify any files yet. Give me:
+1. A brief summary of the 6 loaded tables (`FACT_EXPRESS_SALES`, `FACT_PARK_ATTENDANCE_DAILY`, `DIM_DATE`, `DIM_EXPRESS_PRODUCT`, `DIM_SALES_CHANNEL`, `DIM_VISITOR_SEGMENT`) and any data type, null, or duplicate issues found in Power Query.
+2. The proposed Star Schema relationships (1:* single-direction, zero fact-to-fact joins).
+3. Confirmation of the Date table setup (`DIM_DATE[FULL_DATE]`, `MONTH_NAME` sorted by `MONTH_NUM`) and columns to hide (`*_KEY`).
+4. A concise step-by-step plan for Batches A, B, and C.
+
+Wait for my approval before making any edits.
+
+
+Prompt 2 — Star Schema, Relationships & DAX Measures (Batch A)
+
+Approved. Execute Batch A (Data Model & DAX in TMDL):
+
+1. Validate and clean Power Query M scripts for all 6 tables (ensure `FULL_DATE` is Date, `*_KEY` is Whole Number, `SALES_THOU_YEN_*` is Decimal).
+2. Configure 1:* single-direction relationships from `DIM_DATE`, `DIM_EXPRESS_PRODUCT`, `DIM_SALES_CHANNEL`, and `DIM_VISITOR_SEGMENT` to the fact tables. Remove any direct fact-to-fact relationships.
+3. Mark `DIM_DATE` as the Date table (`FULL_DATE`), sort `MONTH_NAME` by `MONTH_NUM`, and hide all surrogate `*_KEY` columns.
+4. Create a dedicated `_Measures` table in TMDL with descriptions, format strings, and Display Folders (`01 Sales`, `02 Budget & LY`, `03 Attendance & Per-Cap`, `04 UI & Formatting`) containing:
+   - `Sales # (Total)`, `Sales Actual (Thou.yen)`, `Sales Budget (Thou.yen)`
+   - `Sales vs Budget (B/-W)` and `Sales Act/Budget %`
+   - `Sales LY (Thou.yen)` using `ISINSCOPE(DIM_DATE[FULL_DATE])` to switch automatically between `-364` days (Daily) and `SAMEPERIODLASTYEAR` (Monthly), plus `Sales vs LY (B/-W)` and `Sales Act/LY %`
+   - `Regular Att Actual`, `Regular Att Budget`, `Regular Att LY` (strictly excluding `AP_ATT_ACTUAL`)
+   - `Per-Cap Actual (JPY)`, `Per-Cap Budget (JPY)`, `Per-Cap LY (JPY)`, plus `Per-Cap vs Budget (B/-W)`, `Per-Cap Act/Budget %`, `Per-Cap vs LY (B/-W)`, and `Per-Cap Act/LY %`.
+
+Show me a summary of all files changed and wait for my Git diff review before Batch B.
+
+
+Prompt 3 — USJ Theme JSON, Conditional Formatting & Report Layout (Batch B)
+
+Batch A verified and committed. Execute Batch B (Theme & Report UI) strictly targeting the report page named `EXPRESS`:
+
+1. Create `assets/USJ_Express_Theme.json` using our USJ palette: Deep Navy `#0B2D5C`, Royal Blue `#1E5AA8`, Sky Blue `#5BA4E6`, Warm Gold `#D9A441`, Soft Canvas `#F4F6F9`, White Cards `#FFFFFF` (`12px` corner radius), Positive Green `#1E8E3E`, Negative Red `#D93025`, Segoe UI font.
+2. Add DAX conditional-formatting measures under `04 UI & Formatting`:
+   - Peak-month highlight color (`#D9A441` for the highest monthly sales bar, `#1E5AA8` for all others)
+   - Dynamic variance font color (`#1E8E3E` for `>= 0`, `#D93025` for `< 0`) for `B/-W` columns
+   - Dynamic KPI delta labels (`▲ +X.X% vs LY` / `▼ -X.X% vs Budget`).
+3. Keep PBIR changes minimal and schema-safe, and target ONLY the existing `EXPRESS` page (do not create extra pages or touch other pages). Output a clean `1280×720` layout blueprint (exact visual types, fields, and coordinates) for the `EXPRESS` page combining our USJ reference look with the Express Pass Flash Report requirements:
+   - **Header & Controls:** Text-free USJ top banner, curved navy navigation ribbon with active gold `EXPRESS` pill, top-right `CY_LABEL` / `FULL_DATE` slicer + Reset Filters button.
+   - **Top Row (5 KPI Cards):** `Sales # (Total)`, `Sales Actual (Thou.yen)`, `Sales vs Budget (B/-W)`, `Per-Cap Actual (JPY)`, and `Act/Budget %`.
+   - **Middle Row:** Smooth blue Area Chart (`Daily Express Sales Trend`) on the left + Donut Chart (`Sales by Channel / Visitor Segment`) on the right.
+   - **Bottom Row:** Horizontal Bar Chart (`Top Express Pass Tiers`) on the left + Vertical Column Chart (`Monthly Express Sales` with gold peak-month highlight) on the right — plus a toggle bookmark (or collapsible switch) on `EXPRESS` to swap between the **Visual Overview** and the **CY25 Monthly / Daily Flash Matrix** (`Sales #`, `Actual`, `Budget`, `B/-W`, `Act/Budget`, `LY`, `Per-Cap`).
+
+Keep the top banner text-free so titles, logo, and navigation stay editable in Power BI Desktop. Show the Git diff summary before proceeding to Batch C.
+
+
+Prompt 4 — Validation, Accuracy Check & Optimization (Batch C)
+
+Execute Batch C (Validation & Optimization):
+
+1. Write DAX validation queries (`EVALUATE SUMMARIZECOLUMNS(...)`) I can run in Power BI DAX Query View to verify CY25 monthly totals (`Sales #`, `Sales Actual`, `Sales Budget`, `B/-W`, `Sales LY`, `Regular Attendance`, and `Per-Cap Actual`) against the `CY25_Express_Flash_Check` Excel tab.
+2. Check the semantic model for unused columns, high-cardinality text columns, or unnecessary calculated columns that can be hidden or removed.
+3. Provide a final pre-demo QA checklist (cross-filtering, Reset Filters bookmark, Month sorting, and `ISINSCOPE` LY switching on Daily vs. Monthly tables).
+
+
+
+
+
+
+
+
+
+
+# USJ Express Pass Flash Report — Power BI Architecture Rules
+
+## 1. Project Format & Safety
+- Project uses PBIP + TMDL (semantic model) + PBIR (report).
+- NEVER overwrite working report pages, relationships, or Power Query steps without showing a plan first.
+- Always follow: Discovery → Power Query → Star Schema → Semantic Model → DAX & KPIs → Report Design → Validation → Optimization.
+- Report validation results and Git diff summaries after every stage.
+
+## 2. Star Schema & Naming Rules
+- Fact tables: `Fact_Express_Sales` (multiple rows/day by product, channel, segment) and `Fact_Park_Attendance_Daily` (1 row/day).
+- Dimension tables: `Dim_Date` (marked as Date table on `FULL_DATE`), `Dim_Express_Product`, `Dim_Sales_Channel`, `Dim_Visitor_Segment`.
+- NO direct fact-to-fact relationships. Single-direction 1:* relationships only.
+- Hide all surrogate `*_KEY` columns in Report View.
+
+## 3. Core USJ Business Logic (Do Not Invent)
+- Sales Revenue unit: `SALES_THOU_YEN_ACTUAL` / `SALES_THOU_YEN_BUDGET` (Thousand JPY).
+- Budget Variance: `B/-W = Actual - Budget`, `Act/Budget = DIVIDE(Actual, Budget)`.
+- Last Year (LY): Daily view uses `-364` days (Day-of-Week adjusted); Monthly view uses `SAMEPERIODLASTYEAR` (-12 months). Switch automatically via `ISINSCOPE(Dim_Date[FULL_DATE])`.
+- Per-Cap (JPY): `DIVIDE(Express Sales Thou.yen * 1000, Regular Attendance)`. ALWAYS exclude Annual Pass (`AP_ATT_ACTUAL`) from the Per-Cap denominator.
+- Centralize all measures inside a dedicated `_Measures` table with Display Folders (`01 Sales`, `02 Budget & LY`, `03 Attendance & Per-Cap`, `04 UI & Formatting`) and measure descriptions.
+
+## 4. Visual & UI Standards
+- Use a text-free top banner image; keep all titles, KPI labels, refresh timestamps, and navigation editable in Power BI Desktop.
+- Palette: Deep Navy `#0B2D5C`, Royal Blue `#1E5AA8`, Sky Blue `#5BA4E6`, Warm Gold `#D9A441`, Soft Canvas `#F4F6F9`, Pure White Cards `#FFFFFF`, Positive Green `#1E8E3E`, Negative Red `#D93025`.
+- Keep PBIR modifications minimal and schema-valid; leave final bookmark/navigation polish for Power BI Desktop.
+
+
+
+
+
+
+
+Act as a Senior Power BI Architect and Developer following `.github/copilot-instructions.md`.
+
+### Context & Source Data
+We are building the **Universal Studios Japan (USJ) — Express Pass Flash Report** in this PBIP + TMDL + PBIR workspace on top of two local Excel workbooks:
+1. `USJ_Express_Fact_10000.xlsx`:
+   - `FACT_EXPRESS_SALES` (10,000 rows, 2024-01-01 to 2026-11-25; grain: Date × Product × Channel × Segment; columns: EXPRESS_SALES_ID, DATE_KEY, FULL_DATE, PRODUCT_KEY, CHANNEL_KEY, SEGMENT_KEY, SALES_QTY_ACTUAL, UNIT_PRICE_JPY, SALES_AMOUNT_JPY_ACTUAL, SALES_THOU_YEN_ACTUAL, SALES_QTY_BUDGET, SALES_AMOUNT_JPY_BUDGET, SALES_THOU_YEN_BUDGET, IS_ACCOUNTING_CLOSED)
+   - `FACT_PARK_ATTENDANCE_DAILY` (1,060 rows; grain: 1 row/day; columns: DATE_KEY, FULL_DATE, REGULAR_ATT_ACTUAL, AP_ATT_ACTUAL, TOTAL_ATT_ACTUAL, INDIVIDUAL_ATT, SCHOOL_ATT, LARGE_GROUP_ATT, GENERAL_GROUP_ATT, REGULAR_ATT_BUDGET, AP_ATT_BUDGET, TOTAL_ATT_BUDGET)
+2. `USJ_Express_Dimensions.xlsx`:
+   - `DIM_DATE` (DATE_KEY, FULL_DATE, CY_LABEL, FY_LABEL, YEAR, MONTH_NUM, MONTH_NAME, YEAR_MONTH, QUARTER, FISCAL_QUARTER, DAY_OF_WEEK_NUM, DAY_NAME, IS_WEEKEND, IS_JP_HOLIDAY, BLACKOUT_FLAG, LY_DOW_ADJUSTED_DATE, LY_DOW_ADJUSTED_KEY)
+   - `DIM_EXPRESS_PRODUCT` (PRODUCT_KEY, PRODUCT_CODE, PRODUCT_NAME, PRODUCT_GROUP, BASE_UNIT_PRICE_JPY, DAILY_SHARE_WEIGHT, IS_LIMITED_EVENT)
+   - `DIM_SALES_CHANNEL` (CHANNEL_KEY, CHANNEL_CODE, CHANNEL_NAME, DOMAIN_TYPE, IS_DIGITAL_QR)
+   - `DIM_VISITOR_SEGMENT` (SEGMENT_KEY, SEGMENT_CODE, SEGMENT_NAME, ATTENDANCE_TYPE, EXPRESS_ATTACH_RATE)
+
+### Visual & Page Blueprint (Adapted from USJ Reference Layout)
+Create a clean, executive, USJ-branded theme (`assets/USJ_Express_Theme.json`) and design for 3 pages using a curved navy navigation ribbon (active page pill in warm gold `#D9A441`, inactive tabs in white), top-right Date/CY slicer, and crisp white rounded cards (`12px` radius) on a `#F4F6F9` canvas:
+- **Page 1 — Overview (Express Pulse):**
+  - Top row: 5 KPI Cards with YoY/Budget delta badges: `Sales # (Total)`, `Sales Actual (Thou.yen)`, `Sales vs Budget (B/-W)`, `Per-Cap Actual (JPY)`, `Act/Budget %`.
+  - Middle-left: Smooth blue Area Chart — `Daily Express Sales Trend (Thou.yen)` with subtle blue gradient fill and circular markers.
+  - Middle-right: Donut Chart — `Sales by Channel / Visitor Segment` in Deep Navy `#0B2D5C`, Sky Blue `#5BA4E6`, and Warm Gold `#D9A441`.
+  - Bottom-left: Horizontal Bar Chart — `Top Express Pass Tiers by Revenue` (`Express 7/6`, `Express 4/5/5+1`, `Express 3`, `Royal`, `Other`).
+  - Bottom-right: Vertical Column Chart — `Monthly Express Sales (CY25)` in Royal Blue `#1E5AA8` with the peak/selected month dynamically highlighted in Warm Gold `#D9A441` via a conditional formatting DAX measure.
+- **Page 2 — CY25 Monthly & Daily Flash Matrix:**
+  - Exact replica of the Express Pass Flash Report tables (`Sales #`, `Actual`, `Budget`, `B/-W`, `Act/Budget`, `LY`, `vs LY B/-W`, `Act/LY`, `Per-Cap Actual`, `Per-Cap Budget`, `Per-Cap LY`) with dynamic Green/Red conditional formatting on `B/-W`.
+- **Page 3 — Attendance & Per-Cap Efficiency:**
+  - Combo chart (`Regular Attendance` bars vs `Per-Cap Actual` line) + Regular vs Annual Pass blackout impact breakdown.
+
+### Execution Instructions (Follow Strictly)
+1. **FIRST (Discovery & Proposal Only):** Inspect the existing `.pbip`, TMDL, and PBIR files in this workspace. Output a concise Discovery Summary, Star-Schema Diagram, Power Query validation checklist (nulls, duplicates, data types, Month sorting by `MONTH_NUM`), and your step-by-step execution plan. **Wait for my approval before modifying files.**
+2. **AFTER MY APPROVAL — Execute in 3 Controlled Batches:**
+   - **Batch A (Model & TMDL):** Clean Power Query M scripts, verify 1:* single-direction relationships, mark `DIM_DATE` as Date table, sort `MONTH_NAME` by `MONTH_NUM`, hide `*_KEY` columns, and generate the complete `_Measures` TMDL file with Display Folders, descriptions, and formatting strings.
+   - **Batch B (Theme & UI Spec):** Generate `assets/USJ_Express_Theme.json` + DAX conditional formatting measures (for gold peak-month highlight and green/red `B/-W` variances) + safe PBIR visual scaffolding or exact coordinate placement spec for Power BI Desktop.
+   - **Batch C (Validation & Optimization):** Provide DAX validation queries to cross-check CY25 monthly totals against `CY25_Express_Flash_Check`, check for unused columns, and summarize the Git diff for review.
+
+
+
+
+
+
+
+
+
+
+
+
+Here is your all-in-one blueprint combining your 9-stage Master Development Instruction, your Express Pass star-schema Excel files, the visual design of your reference dashboard, and the realities of GitHub Copilot Free Tier on a corporate laptop.
+Part 1: 10-Minute Pre-Flight Setup (Before Opening Copilot)
+Because GitHub Copilot Free Tier has strict monthly chat/agent quotas, do the lightweight foundation in Power BI Desktop first so Copilot spends its quota on TMDL measures, validation, and theme JSON instead of basic file imports.
+ * Enable PBIP, TMDL & PBIR in Power BI Desktop (Free):
+   * Go to File → Options and settings → Options → Preview features.
+   * Check Power BI Project (.pbip) save option, Store semantic model using TMDL format, and Store reports using enhanced metadata format (PBIR). Restart Power BI Desktop.
+ * Organize Your Local Folder:
+   USJ-Express-Flash-BI/
+├── .github/
+│   └── copilot-instructions.md   <-- Paste Part 2 here
+├── data/
+│   ├── raw/
+│   │   ├── USJ_Express_Fact_10000.xlsx
+│   │   └── USJ_Express_Dimensions.xlsx
+├── assets/
+│   ├── USJ_Express_Theme.json
+│   └── usj_banner_textfree.png   <-- Text-free top banner (Rule 7)
+└── USJ_Express_Flash.pbip        <-- Saved from Power BI Desktop
+
+ * Load Tables & Commit Baseline:
+   * Load the 6 tables (FACT_EXPRESS_SALES, FACT_PARK_ATTENDANCE_DAILY, DIM_DATE, DIM_EXPRESS_PRODUCT, DIM_SALES_CHANNEL, DIM_VISITOR_SEGMENT) in Power BI Desktop, save as USJ_Express_Flash.pbip, and run your baseline Git commit:
+     git init
+git add .
+git commit -m "Baseline: PBIP star-schema Excel tables imported"
+
+   * (Tip: Add *.xlsx to .gitignore if your company policy restricts committing data files to Git.)
+Part 2: Save This as .github/copilot-instructions.md
+Saving your architecture rules here prevents you from re-typing them and saves your Copilot Free messages.
+# USJ Express Pass Flash Report — Power BI Architecture Rules
+
+## 1. Project Format & Safety
+- Project uses PBIP + TMDL (semantic model) + PBIR (report).
+- NEVER overwrite working report pages, relationships, or Power Query steps without showing a plan first.
+- Always follow: Discovery → Power Query → Star Schema → Semantic Model → DAX & KPIs → Report Design → Validation → Optimization.
+- Report validation results and Git diff summaries after every stage.
+
+## 2. Star Schema & Naming Rules
+- Fact tables: `Fact_Express_Sales` (multiple rows/day by product, channel, segment) and `Fact_Park_Attendance_Daily` (1 row/day).
+- Dimension tables: `Dim_Date` (marked as Date table on `FULL_DATE`), `Dim_Express_Product`, `Dim_Sales_Channel`, `Dim_Visitor_Segment`.
+- NO direct fact-to-fact relationships. Single-direction 1:* relationships only.
+- Hide all surrogate `*_KEY` columns in Report View.
+
+## 3. Core USJ Business Logic (Do Not Invent)
+- Sales Revenue unit: `SALES_THOU_YEN_ACTUAL` / `SALES_THOU_YEN_BUDGET` (Thousand JPY).
+- Budget Variance: `B/-W = Actual - Budget`, `Act/Budget = DIVIDE(Actual, Budget)`.
+- Last Year (LY): Daily view uses `-364` days (Day-of-Week adjusted); Monthly view uses `SAMEPERIODLASTYEAR` (-12 months). Switch automatically via `ISINSCOPE(Dim_Date[FULL_DATE])`.
+- Per-Cap (JPY): `DIVIDE(Express Sales Thou.yen * 1000, Regular Attendance)`. ALWAYS exclude Annual Pass (`AP_ATT_ACTUAL`) from the Per-Cap denominator.
+- Centralize all measures inside a dedicated `_Measures` table with Display Folders (`01 Sales`, `02 Budget & LY`, `03 Attendance & Per-Cap`, `04 UI & Formatting`) and measure descriptions.
+
+## 4. Visual & UI Standards
+- Use a text-free top banner image; keep all titles, KPI labels, refresh timestamps, and navigation editable in Power BI Desktop.
+- Palette: Deep Navy `#0B2D5C`, Royal Blue `#1E5AA8`, Sky Blue `#5BA4E6`, Warm Gold `#D9A441`, Soft Canvas `#F4F6F9`, Pure White Cards `#FFFFFF`, Positive Green `#1E8E3E`, Negative Red `#D93025`.
+- Keep PBIR modifications minimal and schema-valid; leave final bookmark/navigation polish for Power BI Desktop.
+
+Part 3: Your "One-Go" Master Prompt for GitHub Copilot (Free Tier)
+Open your USJ-Express-Flash-BI folder in VS Code, open GitHub Copilot Chat, and paste this single prompt. It is designed to trigger Stage 1 Discovery + Plan Approval first, then execute cleanly in controlled steps without wasting free-tier turns.
+Act as a Senior Power BI Architect and Developer following `.github/copilot-instructions.md`.
+
+### Context & Source Data
+We are building the **Universal Studios Japan (USJ) — Express Pass Flash Report** in this PBIP + TMDL + PBIR workspace on top of two local Excel workbooks:
+1. `USJ_Express_Fact_10000.xlsx`:
+   - `FACT_EXPRESS_SALES` (10,000 rows, 2024-01-01 to 2026-11-25; grain: Date × Product × Channel × Segment; columns: EXPRESS_SALES_ID, DATE_KEY, FULL_DATE, PRODUCT_KEY, CHANNEL_KEY, SEGMENT_KEY, SALES_QTY_ACTUAL, UNIT_PRICE_JPY, SALES_AMOUNT_JPY_ACTUAL, SALES_THOU_YEN_ACTUAL, SALES_QTY_BUDGET, SALES_AMOUNT_JPY_BUDGET, SALES_THOU_YEN_BUDGET, IS_ACCOUNTING_CLOSED)
+   - `FACT_PARK_ATTENDANCE_DAILY` (1,060 rows; grain: 1 row/day; columns: DATE_KEY, FULL_DATE, REGULAR_ATT_ACTUAL, AP_ATT_ACTUAL, TOTAL_ATT_ACTUAL, INDIVIDUAL_ATT, SCHOOL_ATT, LARGE_GROUP_ATT, GENERAL_GROUP_ATT, REGULAR_ATT_BUDGET, AP_ATT_BUDGET, TOTAL_ATT_BUDGET)
+2. `USJ_Express_Dimensions.xlsx`:
+   - `DIM_DATE` (DATE_KEY, FULL_DATE, CY_LABEL, FY_LABEL, YEAR, MONTH_NUM, MONTH_NAME, YEAR_MONTH, QUARTER, FISCAL_QUARTER, DAY_OF_WEEK_NUM, DAY_NAME, IS_WEEKEND, IS_JP_HOLIDAY, BLACKOUT_FLAG, LY_DOW_ADJUSTED_DATE, LY_DOW_ADJUSTED_KEY)
+   - `DIM_EXPRESS_PRODUCT` (PRODUCT_KEY, PRODUCT_CODE, PRODUCT_NAME, PRODUCT_GROUP, BASE_UNIT_PRICE_JPY, DAILY_SHARE_WEIGHT, IS_LIMITED_EVENT)
+   - `DIM_SALES_CHANNEL` (CHANNEL_KEY, CHANNEL_CODE, CHANNEL_NAME, DOMAIN_TYPE, IS_DIGITAL_QR)
+   - `DIM_VISITOR_SEGMENT` (SEGMENT_KEY, SEGMENT_CODE, SEGMENT_NAME, ATTENDANCE_TYPE, EXPRESS_ATTACH_RATE)
+
+### Visual & Page Blueprint (Adapted from USJ Reference Layout)
+Create a clean, executive, USJ-branded theme (`assets/USJ_Express_Theme.json`) and design for 3 pages using a curved navy navigation ribbon (active page pill in warm gold `#D9A441`, inactive tabs in white), top-right Date/CY slicer, and crisp white rounded cards (`12px` radius) on a `#F4F6F9` canvas:
+- **Page 1 — Overview (Express Pulse):**
+  - Top row: 5 KPI Cards with YoY/Budget delta badges: `Sales # (Total)`, `Sales Actual (Thou.yen)`, `Sales vs Budget (B/-W)`, `Per-Cap Actual (JPY)`, `Act/Budget %`.
+  - Middle-left: Smooth blue Area Chart — `Daily Express Sales Trend (Thou.yen)` with subtle blue gradient fill and circular markers.
+  - Middle-right: Donut Chart — `Sales by Channel / Visitor Segment` in Deep Navy `#0B2D5C`, Sky Blue `#5BA4E6`, and Warm Gold `#D9A441`.
+  - Bottom-left: Horizontal Bar Chart — `Top Express Pass Tiers by Revenue` (`Express 7/6`, `Express 4/5/5+1`, `Express 3`, `Royal`, `Other`).
+  - Bottom-right: Vertical Column Chart — `Monthly Express Sales (CY25)` in Royal Blue `#1E5AA8` with the peak/selected month dynamically highlighted in Warm Gold `#D9A441` via a conditional formatting DAX measure.
+- **Page 2 — CY25 Monthly & Daily Flash Matrix:**
+  - Exact replica of the Express Pass Flash Report tables (`Sales #`, `Actual`, `Budget`, `B/-W`, `Act/Budget`, `LY`, `vs LY B/-W`, `Act/LY`, `Per-Cap Actual`, `Per-Cap Budget`, `Per-Cap LY`) with dynamic Green/Red conditional formatting on `B/-W`.
+- **Page 3 — Attendance & Per-Cap Efficiency:**
+  - Combo chart (`Regular Attendance` bars vs `Per-Cap Actual` line) + Regular vs Annual Pass blackout impact breakdown.
+
+### Execution Instructions (Follow Strictly)
+1. **FIRST (Discovery & Proposal Only):** Inspect the existing `.pbip`, TMDL, and PBIR files in this workspace. Output a concise Discovery Summary, Star-Schema Diagram, Power Query validation checklist (nulls, duplicates, data types, Month sorting by `MONTH_NUM`), and your step-by-step execution plan. **Wait for my approval before modifying files.**
+2. **AFTER MY APPROVAL — Execute in 3 Controlled Batches:**
+   - **Batch A (Model & TMDL):** Clean Power Query M scripts, verify 1:* single-direction relationships, mark `DIM_DATE` as Date table, sort `MONTH_NAME` by `MONTH_NUM`, hide `*_KEY` columns, and generate the complete `_Measures` TMDL file with Display Folders, descriptions, and formatting strings.
+   - **Batch B (Theme & UI Spec):** Generate `assets/USJ_Express_Theme.json` + DAX conditional formatting measures (for gold peak-month highlight and green/red `B/-W` variances) + safe PBIR visual scaffolding or exact coordinate placement spec for Power BI Desktop.
+   - **Batch C (Validation & Optimization):** Provide DAX validation queries to cross-check CY25 monthly totals against `CY25_Express_Flash_Check`, check for unused columns, and summarize the Git diff for review.
+
+Part 4: Adapting Your Reference Image (69490.png) to Express Pass Business Needs
+Your reference image has a great visual hierarchy, but notice two important things to fix for a real corporate build:
+ * The image has an AI spelling error (STAPIOS) in the banner—following Rule 7, keep the top USJ scenic header as a text-free background image and place the official USJ logo + editable title text boxes on top inside Power BI Desktop.
+ * Swap the generic theme park tabs (Attractions, F&B, Merchandise) for your actual Express Pass reporting scope:
+| Reference Image Element | Mapped Express Pass Visual & Measure |
+|---|---|
+| Top Curved Navy Ribbon + Gold Active Pill | Page Navigator buttons: Overview (active gold #D9A441), Flash Matrix, Per-Cap & Att, Channels + top-right CY_LABEL / FULL_DATE slicer. |
+| 5 Top KPI Cards (Icon + Value + Green/Red Delta) | 1. Express Qty (Sales #) + vs Budget %
+2. Express Sales (Thou.yen) + vs LY %
+3. Budget Variance (B/-W) + Act/Budget %
+4. Per-Cap Actual (¥) + vs Budget ¥
+5. Regular Attendance + vs LY % |
+| Middle-Left Smooth Area Chart | Daily Express Sales Trend (DIM_DATE[FULL_DATE] × Sales Actual (Thou.yen)) in Royal Blue #1E5AA8 with light gradient fill. |
+| Middle-Right Donut Chart | Sales by Visitor Segment / Channel (DIM_VISITOR_SEGMENT or DIM_SALES_CHANNEL) using Deep Navy, Sky Blue, and Warm Gold. |
+| Bottom-Left Horizontal Bar Chart | Top Express Pass Tiers (DIM_EXPRESS_PRODUCT[PRODUCT_NAME] × Sales Actual (Thou.yen)): Express 4/5+1, Express 7/6, Other/Seasonal, Express 3, Royal. |
+| Bottom-Right Vertical Column Chart (Gold Peak Bar) | Monthly Express Sales (Jan–Dec) with a DAX conditional-color measure that turns the highest-revenue month (e.g., Oct Halloween or May Golden Week) Warm Gold #D9A441 while other months stay Royal Blue #1E5AA8. |
+Part 5: Plain-English Teaching Guide (Explain This Report Without Power BI Experience)
+If you need to walk a teammate, manager, or non-technical stakeholder through this dashboard, use this simple 3-Layer Restaurant Analogy and 5-Minute Walkthrough:
+1. How the Report Works (The 3-Layer Mental Model)
+Explain that Power BI is not just "fancy Excel charts"—it has 3 separate layers:
+ * The Pantry (Data Tables — Star Schema): Instead of one messy 50-column spreadsheet, we keep 2 transaction ledgers (Express Sales and Daily Park Attendance) in the middle, surrounded by 4 lookup directories (Calendar, Pass Types, Sales Channels, Guest Types). Why? So Daily Attendance is never double-counted when you slice by Pass Type.
+ * The Chef's Recipes (DAX Measures): Every number on screen—totals, Budget variance, Last Year comparison, and Per-Cap—is calculated live on the fly. Nothing is hardcoded.
+ * The Dining Room (The Visual Dashboard): The cards, charts, and tables that leadership sees. Clicking any bar or month immediately filters the whole screen.
+2. How to Explain Every Key Business Metric in One Sentence
+ * Sales # (Total): How many Express Pass tickets were sold.
+ * Sales (Thou.yen) Actual vs. Budget (B/-W): How much revenue we made compared to our target. B (Better, green) means we beat the target; -W (Worse, red) means we fell short.
+ * Day-of-Week Adjusted LY (-364 Days): Theme park traffic depends heavily on weekends. Comparing today against 364 days ago (52 exact weeks) ensures a Saturday is always compared to a Saturday, not a Friday.
+ * Per-Cap (Express Sales ÷ Regular Attendance): How many Yen in Express Passes we earned per paying day-guest. Annual Pass holders are excluded because they visit frequently and rarely buy Express Passes. If attendance is flat but Per-Cap goes up, our upselling and pricing strategy is working.
+3. Your 5-Minute Live Demo Script
+ * Start at the Top (30 seconds): Point to the 5 KPI cards—"In 5 seconds, leadership sees whether we are beating Budget and Last Year, and how much Express revenue we earn per regular guest."
+ * Click One Month on the Bottom-Right Chart (1 minute): Click Oct or May—watch the KPI cards, daily curve, donut chart, and product bars update together. Explain: "In Excel, checking Halloween or Golden Week meant filtering multiple sheets; here it is one click."
+ * Switch to Page 2 — Flash Matrix (1.5 minutes): Show the Monthly and Daily tables. Highlight the green/red B/-W variances and explain that zero #N/A errors occur because Power BI handles missing or zero-sales days automatically.
+ * Show the Per-Cap Story on Page 3 (1 minute): Point to Regular Attendance vs. Per-Cap line—"This separates crowd size from true upsell performance, and shows how Annual Pass blackout dates affect the mix."
+ * Click Reset Filters (30 seconds): Show how a single button returns the report to the default executive view so anyone can explore safely without breaking formulas.
+Would you like me to generate the ready-to-save USJ_Express_Theme.json file and the exact DAX conditional formatting measure for the gold peak-month bar right now so you can drop them straight into your project folder?
+
+
